@@ -36,6 +36,7 @@
 - [Inter-MCU Bus](RE-Inter-MCU-Bus)
 - [Firmware](RE-Firmware)
 - [Sentinel](RE-Sentinel)
+- [Update Endpoints](RE-Update-Endpoints)
 - [Toolchain](RE-Toolchain)
 - [Workflows](RE-Workflows)
 - [Virtual Scanner Roadmap](Virtual-Scanner-Roadmap)
