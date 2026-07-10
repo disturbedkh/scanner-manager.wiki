@@ -10,6 +10,9 @@
 
 **Features**
 
+- [Qt UI (0.11.x)](Qt-UI)
+- [Streaming Server](Streaming-Server)
+- [Firmware Updater](Firmware-Updater)
 - [ZIP & GPS Simulation](ZIP-and-GPS-Simulation)
 - [Coverage Tools](Coverage-Tools)
 - [RadioReference Import](RadioReference-Import)
@@ -20,23 +23,24 @@
 - [Service Types](Scanner-Button-Service-Types)
 - [Alerts](Alerts)
 
-**Reference**
+**Help**
 
-- [Architecture](Architecture)
 - [Troubleshooting](Troubleshooting)
 - [Glossary](Glossary)
+- [Architecture](Architecture)
 
 **RE / Development**
 
 - [Overview](Reverse-Engineering)
+- [Adding a Scanner](Adding-a-Scanner)
 - [Architecture](RE-Architecture)
 - [USB Modes](RE-USB-Modes)
 - [SD Card](RE-SD-Card)
 - [Serial Protocol](RE-Serial-Protocol)
 - [Inter-MCU Bus](RE-Inter-MCU-Bus)
 - [Firmware](RE-Firmware)
-- [Sentinel](RE-Sentinel)
 - [Update Endpoints](RE-Update-Endpoints)
+- [Sentinel](RE-Sentinel)
 - [Toolchain](RE-Toolchain)
 - [Workflows](RE-Workflows)
 - [Virtual Scanner Roadmap](Virtual-Scanner-Roadmap)

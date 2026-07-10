@@ -1,6 +1,20 @@
 # Channel List Management
 
-Scanner Manager is a full editor for the HPD tree, not just a viewer.
+> Status: shipped (v0.11.x)
+
+Edit the full channel tree on the SD card — systems, groups, and
+entries — with filters, bulk actions, and a revertable change history.
+
+The **Qt** shell is the default editor. Classic Tk uses the same tree
+ideas with toolbar and right-click menus.
+
+## Prerequisites
+
+- Device registered and **HPDB** loaded ([Quickstart](Quickstart))
+- Card writable (not locked)
+
+**HPD** files hold systems → groups → entries (frequencies or
+**TGIDs**). See [Glossary](Glossary).
 
 ## Hierarchy
 
@@ -8,69 +22,75 @@ Scanner Manager is a full editor for the HPD tree, not just a viewer.
 System
   ├── Group
   │     ├── Entry (conventional frequency)
-  │     └── Entry (trunked talkgroup - "TGID")
+  │     └── Entry (trunked talkgroup — TGID)
   └── Group
-        └── ...
 ```
 
-Every level supports add / edit / delete, and bulk operations cascade
-from the level you're acting on down to entries.
+Add, edit, and delete work at every level; bulk actions cascade downward.
 
-## Quick actions (right-click menu)
+## Steps (Qt)
 
-- **Entry:** Edit, Delete.
-- **Group:** Edit, Bulk update service type, Refresh from
-  RadioReference (when the group is linked), Delete.
-- **System:** Edit, macro-level bulk ops (update service type on all
-  entries), Delete.
+1. Select a node in the tree.
+2. Edit fields in the details panel (SDS) or BT885 inspector.
+3. **File → Save** or toolbar **Save all**.
+4. **Tools → Recent changes…** — review history; **Revert** undoes an
+   entry (including bulk imports as one unit).
 
-## Add panel (below the tree)
+<details>
+<summary>Classic Tk shell</summary>
 
-Use it to quickly add a conventional frequency or trunked TGID into
-the selected group. It validates frequency format and service-type
-presence before committing.
+- Right-click any node for Edit, Delete, and bulk ops
+- **Add New Entry (from RadioReference)** panel below the tree for
+  quick inserts
+- **Changes...** opens the same change-history idea as Qt's Recent
+  changes
 
-## Bulk remap
-
-**Bulk: update service type** on a group or system opens a two-column
-mapping dialog: for every service type that currently appears in the
-selection, pick a replacement. The whole remap is recorded as a single
-entry in the Change History, so you can undo the entire bulk operation
-with one click.
+</details>
 
 ## Filters
 
-- **Button filters** (Police/EMS/Fire/DOT/Multi) - see
+- **Button filters** (Police / EMS / Fire / DOT / Multi) — BT885
+  inspector in Qt; toolbar checkboxes in Classic Tk. See
   [Scanner Button Service Types](Scanner-Button-Service-Types).
-- **Location filter** - see
-  [ZIP & GPS Simulation](ZIP-and-GPS-Simulation).
+- **Location filter** — [ZIP & GPS Simulation](ZIP-and-GPS-Simulation).
 
-## The Change History dialog
+## Bulk remap (service types)
 
-**Changes...** opens the Change History. Each row is one edit:
+**Bulk: update service type** on a group or system opens a two-column
+mapping: for each service type in the selection, pick a replacement.
+The whole remap is one change-history entry — one **Revert** undoes it.
 
-- Timestamp, a plain-language summary (e.g. "Added frequency",
-  "Changed service type", "Applied RadioReference import"),
-  and the group or entry it touched.
-- **Revert** button to undo just that change.
+<details>
+<summary>Classic Tk shell</summary>
 
-Edits made together during a bulk operation or an import are grouped
-so you can undo the entire operation in one click instead of reverting
-each row.
+Right-click menu today. Qt port is backlog.
+
+</details>
+
+## Profile mismatch (Qt)
+
+If the card's model disagrees with the device row, the editor shows a
+banner and may offer a confirm dialog to switch this device to the
+detected profile. Decline keeps the banner and **Manage devices…**
+link.
 
 ## Session safety net
 
-Every save also writes a recovery copy next to the HPD file.
-If everything goes sideways, **Tools → Restore session snapshot...**
-reloads from the backup. The Change History is preserved so you can
-pick up where you left off.
+Every save writes `<hpdname>.session.bak` next to the HPD file.
 
----
+- Classic Tk: **Tools → Restore session snapshot...**
+- Qt: copy `.session.bak` over the HPD, or use **Tools → Profile
+  snapshots…** for folder-level rollback
+
+## If something goes wrong
+
+- Edits missing after reload — check you saved; restore `.session.bak`
+  or a profile snapshot ([Troubleshooting](Troubleshooting))
+- Wrong model UI — fix the device profile under **Devices → Manage
+  devices…**
 
 ## Internals
 
-- Change events are stored by the `MetaStore` as typed opcodes
-  (`ADD_CFREQ`, `SET_SERVICE`, `IMPORT_APPLY`, etc.) with a shared
-  `txn_id` for bulk operations.
-- Session snapshots are written to `<hpdname>.session.bak` alongside
-  the HPD file.
+Change events live in the MetaStore sidecar (`<hpdname>.meta.json`)
+next to each HPD. Bulk operations share one grouped transaction so one
+Revert rolls back the batch. See [Architecture](Architecture).

@@ -1,88 +1,95 @@
 # Coverage Tools
 
-Four complementary ways to visualize what the scanner will scan around
-a given point.
+> Status: shipped (v0.11.x)
 
-## Nearest Systems (tree annotations)
+See what the BearTracker 885 will scan around a point — ranked in the
+channel tree, as a heatmap, and on a map.
 
-When **Enable Location Filter** is active, the top-level tree view
-prefixes each system with its distance-rank (`#1`, `#2`, ...) and sorts
-groups inside by distance from the center point. No extra dialog
-needed.
+## Prerequisites
 
-## Coverage Heatmap
+- BearTracker 885 device with **HPDB** loaded
+- Location filter on ([ZIP & GPS Simulation](ZIP-and-GPS-Simulation))
+- Qt default: no extra packages for heatmap; map tiles need Qt WebEngine
+  when available
 
-**Heatmap...** opens a heatmap overlaid on a real tile-server map. Each
-cell's color shows how many coverage circles overlap that point, so
-hotspots jump out on top of familiar geography instead of floating in a
-black square.
+## Nearest systems (tree)
 
-Controls in the dialog:
+With the location filter active, the tree prefixes each system with
+`#1`, `#2`, … and sorts groups by distance.
 
-- **Span (mi)** - how far out from the center the heat grid extends.
-  The span also prunes tower markers and coverage circles, so zooming
-  in on a 5-mile radius genuinely shows only towers inside that box
-  instead of every tower in the file.
-- **Tile server** - OpenStreetMap (default), Google map, Google satellite.
-- **Show tower markers** - overlay the individual tower / group pins so
-  you can correlate hotspots with named sites.
-- **Show coverage circles** - outline each tower's advertised range as
-  a circle. Off by default so a dense file doesn't turn the map blue.
-- **Scanner buttons** - Police / Fire / EMS / DOT / Multi checkboxes
-  and an **Other types** toggle. These mirror the main toolbar's
-  button simulation, so the heatmap shows exactly what the scanner
-  will scan with that button combo held.
-- **Show removed towers (grayed)** - when on, any group or system the
-  user has deleted since the last SD-card sync is drawn as a gray
-  marker (and optionally a gray coverage circle), so it's easy to see
-  what was pruned vs. what still lives on the card. The diff is
-  comprehensive: it compares the live tree against the session
-  snapshot (the real HPD file as it was when you opened it) and also
-  replays any unreverted delete events, so whole-system deletions,
-  bulk cleanups, and per-entry removals all surface uniformly.
+1. Tick **Apply location filter** in the location simulation bar (Qt).
+2. Enter ZIP / county / GPS and adjust **Tolerance**.
 
-The heatmap renders the intensity grid as a small number of
-merged-rectangle overlays rather than one polygon per cell, so pan and
-zoom stay smooth even on systems with hundreds of coverage circles.
-Repeater sites shared by several systems collapse into one marker;
-click it to see the full list of systems and groups that live at that
-tower in a tree dialog.
+<details>
+<summary>Classic Tk shell</summary>
 
-Install the optional map dependency to enable tile support:
+Tick **Enable Location Filter** in the toolbar, then apply ZIP / City /
+GPS.
+
+</details>
+
+## Coverage heatmap and map (Qt)
+
+**View → Coverage / heatmap…** opens a popout:
+
+| Tab | Contents |
+| --- | --- |
+| **Heatmap** | Density grid of scannable groups |
+| **Map** | Tile map when WebEngine is available; text fallback otherwise |
+
+Controls: span (miles), tile provider, tower markers, coverage circles,
+and button filters (Police / Fire / EMS / DOT / Multi) that match BT885
+hardware buttons.
+
+<details>
+<summary>Classic Tk shell</summary>
+
+**Heatmap...** / **Map...** use an optional tile map package:
 
 ```bash
-python -m pip install tkintermapview
+python -m pip install -e .[map]
 ```
 
-If `tkintermapview` isn't available, the heatmap falls back to the
-legacy pure-Tk density grid (no map tiles) so the feature still works
-in headless or locked-down environments.
+Without it, a pure-Tk density grid still works (no map tiles).
 
-## Coverage Map
+</details>
 
-**Map...** opens the tile-server map with each tower drawn as a
-coverage-circle polygon plus a marker. It uses the same tile providers
-as the heatmap (OSM, Google, Google satellite) and the same
-tower-clustering logic, so a repeater shared by several systems shows
-up as one marker that opens a tree listing every system and group
-homed on it.
+Shared ideas in both shells:
+
+- **Span (mi)** limits markers and circles to the visible radius
+- **Show removed towers (grayed)** — groups/systems deleted since
+  session open appear gray when enabled
+- Shared repeater sites collapse to one marker
 
 ## Export Effective Scan Set
 
-**Export Effective Scan Set...** writes a CSV or TXT of *exactly* the
-rows visible under the current filter, with extra columns useful for
-analysis:
+<details>
+<summary>Classic Tk shell</summary>
 
-- `Lat`, `Lon`, `Range (mi)`, `Distance (mi)`.
+**Export Effective Scan Set...** writes CSV/TXT of rows visible under
+the current filter (includes Lat, Lon, Range, Distance).
 
-Great for spreadsheet triage or sharing a layout with another scanner
-owner.
+</details>
 
-## Tuning the filter
+Qt backlog: export from the location filter / coverage popout.
 
-- **Tolerance slider** (toolbar) widens / narrows the effective radius
-  by +/- miles. Positive values include more distant groups; negative
-  values trim aggressively.
-- **Button filters** (Police/EMS/Fire/DOT/Multi) restrict to service
-  types that map to those physical buttons; see
-  [Scanner Button Service Types](Scanner-Button-Service-Types).
+## Tuning
+
+- **Tolerance** — widen or narrow the effective radius
+- **Button filters** — restrict to service types for those physical
+  buttons ([Scanner Button Service Types](Scanner-Button-Service-Types))
+
+## If something goes wrong
+
+- Empty map tiles (Qt) — use the **Heatmap** tab, or install a PySide6
+  build that includes WebEngine
+- Empty Classic Tk map — `pip install -e .[map]` and restart
+- Linux blank window / Wayland — try `QT_QPA_PLATFORM=xcb`
+  ([Install](Install), [Troubleshooting](Troubleshooting))
+
+## Internals
+
+Qt coverage uses pyqtgraph for the heatmap and Leaflet (via WebEngine)
+for the map tab. Classic Tk optionally uses `tkintermapview`.
+
+See [ZIP & GPS Simulation](ZIP-and-GPS-Simulation) and [Qt UI](Qt-UI).

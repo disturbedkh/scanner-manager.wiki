@@ -1,17 +1,30 @@
 # Install
 
-Scanner Manager runs on all three major desktop OSes. The core — HPD
-editing, RadioReference import, ZIP/GPS simulation, workspaces,
-MetaStore — works identically everywhere. The Uniden vendor tools
-(Sentinel and BT885 Update Manager) are Windows-only binaries, so on
-macOS and Linux the Uniden Tools panel shows a "Windows only" notice.
-Everything else is unaffected.
+> Status: shipped (v0.11.x)
+
+Get Scanner Manager running on your PC so you can edit scanner channel
+files, preview coverage, and (on supported models) mirror live activity.
+
+The same core features work on Windows, macOS, and Linux. **Uniden
+Tools** (Sentinel and BT885 Update Manager) are **Windows only** — on
+macOS and Linux that panel shows a Windows-only notice; everything else
+still works.
+
+## Prerequisites
+
+- A desktop PC (Windows, macOS, or Linux)
+- For SD-card editing: the scanner's microSD card (or the scanner in
+  **Mass Storage** USB mode — the card appears like a USB drive; see
+  [Glossary](Glossary))
+- Optional: USB serial connection for SDS100/200 live features (**Serial**
+  mode — see [Glossary](Glossary))
 
 ## Prebuilt downloads (easiest)
 
-Every tagged release ships binaries for Windows, macOS, and Linux. Go
-to the [Releases page](https://github.com/disturbedkh/scanner-manager/releases)
-and grab the one for your OS.
+Every tagged release ships binaries for Windows, macOS, and Linux. Open
+the [Releases page](https://github.com/disturbedkh/scanner-manager/releases)
+and download the build for your OS. Prebuilt builds open the **Qt** app
+(`ScannerManager` / `ScannerManager.exe`).
 
 ### Windows
 
@@ -23,28 +36,68 @@ and grab the one for your OS.
 ### macOS
 
 1. Download `ScannerManager-macos.tar.gz`.
-2. Double-click to extract, move `ScannerManager.app` to `/Applications`.
-3. First launch: right-click the app → **Open**. Gatekeeper will warn
-   once because the app isn't notarized; after you approve it, it
-   launches normally from then on.
+2. Double-click to extract, then move `ScannerManager.app` to
+   `/Applications`.
+3. First launch: right-click the app → **Open**. Gatekeeper warns once
+   because the app isn't notarized; after you approve it, later launches
+   are normal.
 
 ### Linux
 
-1. Download `ScannerManager-linux-x64.tar.gz`.
-2. Extract:
+Tagged releases ship two Linux downloads (same program, different
+packaging):
 
-   ```bash
-   tar -xzf ScannerManager-linux-x64.tar.gz
-   chmod +x ScannerManager
-   ./ScannerManager
-   ```
+| Download | When to use it |
+| --- | --- |
+| `ScannerManager-x86_64.AppImage` | Easiest on a desktop — one file you can double-click |
+| `ScannerManager-linux-x64.tar.gz` | Portable folder; also what **Update Now** can replace automatically |
 
-3. The binary was built on Ubuntu 22.04, so it needs glibc 2.31+ and
-   Tk. On Debian/Ubuntu:
+**AppImage (recommended for most desktops):**
 
-   ```bash
-   sudo apt install python3-tk
-   ```
+```bash
+chmod +x ScannerManager-x86_64.AppImage
+./ScannerManager-x86_64.AppImage
+```
+
+**Tar.gz (folder install):**
+
+```bash
+tar -xzf ScannerManager-linux-x64.tar.gz
+chmod +x ScannerManager
+./ScannerManager
+```
+
+The binary was built on Ubuntu 22.04 and includes the Qt runtime. On
+minimal distros, install display libraries:
+
+```bash
+sudo apt install libxcb-cursor0 libegl1 libgl1 libglib2.0-0
+```
+
+**Live serial (SDS100/200):** add your user to the `dialout` group,
+install the udev rule so ModemManager does not grab the scanner ports,
+then log out and back in:
+
+```bash
+sudo usermod -aG dialout "$USER"
+sudo cp packaging/linux/99-uniden-scanner.rules /etc/udev/rules.d/
+sudo udevadm control --reload-rules && sudo udevadm trigger
+```
+
+(The AppImage does **not** install udev rules for you. A copy of the
+rule file is bundled under `usr/share/doc/scanner-manager/` inside the
+AppImage.)
+
+**Wayland:** if the window is blank or the coverage map fails, try:
+
+```bash
+QT_QPA_PLATFORM=xcb ./ScannerManager
+```
+
+(Same environment variable works with the AppImage.)
+
+After writing firmware or HPDB files to a VFAT card, eject the card
+safely (or run `sync`) before unplugging.
 
 ### Verifying the download
 
@@ -61,81 +114,130 @@ shasum -a 256 ScannerManager-macos.tar.gz
 sha256sum   ScannerManager-linux-x64.tar.gz
 ```
 
-Compare against the value inside the `.sha256` file next to the
+Compare the result to the value inside the `.sha256` file next to the
 download. If they don't match, do **not** run the binary.
 
 ### Staying current
 
-After the first install you don't need to re-download manually. **Help
-→ Check for Updates...** from inside the app will pull the next
-release directly from GitHub, verify its SHA-256, and swap the EXE
-for you on Windows. See [Updating](Updating) for the full flow.
+After the first install you usually don't need to re-download by hand.
+Use **Help → Check for Updates...** inside the app. See
+[Updating](Updating) for what **Update Now** does on each platform
+(Windows, Linux tar.gz, Linux AppImage, macOS).
 
-## First-run
+## First run (Qt default)
 
-The first launch shows an *alpha notice* modal. Dismiss it once; it
-won't appear again. The app will land on an empty tree view with the
-status bar reading "Ready. Browse to your SD card's BCDx36HP folder to
-begin."
+1. Launch `ScannerManager` (prebuilt) or `scanner-manager` (from source).
+2. **Devices → Add device…** — choose BearTracker 885 or SDS100/200,
+   give it a name, and point at your SD card's `BCDx36HP` folder (or the
+   card root — the app finds `BCDx36HP/HPDB/hpdb.cfg` for you).
+3. Pick the device in the header dropdown.
+
+**HPDB** is the scanner's channel database on the card (`hpdb.cfg` plus
+the `s_*.hpd` files). The tree loads when a valid path is bound. See
+[Glossary](Glossary) and [Quickstart](Quickstart).
 
 ## From source (any OS)
 
-Requires Python 3.9+ with Tkinter support.
+Requires **Python 3.11+**. Qt is the default; Classic Tk is optional.
 
 ```bash
 git clone https://github.com/disturbedkh/scanner-manager.git
 cd scanner-manager
-python -m pip install -r requirements.txt
-python -m pip install -e .
-scanner-manager
+python -m pip install -U pip
+python -m pip install -r requirements.lock
+python -m pip install -e . --no-deps
+scanner-manager          # Qt (default)
 ```
+
+<details>
+<summary>Classic Tk shell</summary>
+
+```bash
+scanner-manager-tk       # legacy Tk fallback
+```
+
+Use this only if you need a Classic Tk workflow (for example RadioReference
+import) or prefer the older layout.
+
+</details>
 
 ### Per-OS notes
 
-- **Windows**: the standard python.org installer ships Tk. Nothing
-  else needed.
-- **macOS**: prefer the python.org build — the Apple-supplied system
-  Python has a stripped Tk that breaks some dialogs. Alternatively
-  `brew install python-tk@3.12` (matching your Python minor version).
-- **Linux**: install your distro's Tk package:
+- **Windows:** the standard python.org installer is fine for Qt.
+  Install Tk only if you need `scanner-manager-tk`.
+- **macOS:** Qt/PySide6 works with Homebrew or python.org Python.
+  Prefer the python.org build if you use Classic Tk.
+- **Linux (Debian/Ubuntu):**
 
   ```bash
-  sudo apt install python3-tk           # Debian / Ubuntu
-  sudo dnf install python3-tkinter      # Fedora / RHEL
-  sudo pacman -S tk                     # Arch
+  sudo apt install libegl1 libgl1 libglib2.0-0 libxcb-cursor0 \
+    libportaudio2 python3-tk
+  sudo usermod -aG dialout "$USER"   # re-login after
+  sudo cp packaging/linux/99-uniden-scanner.rules /etc/udev/rules.d/
+  sudo udevadm control --reload-rules && sudo udevadm trigger
   ```
 
-## Optional extras
+  Fedora: `sudo dnf install python3-tkinter portaudio`. Arch:
+  `sudo pacman -S tk portaudio`.
 
-Scanner Manager runs with a minimal core and enables extra features as
-dependencies become available:
+## Optional extras (from source)
 
-| Install                                             | Adds                                                  |
-| --------------------------------------------------- | ----------------------------------------------------- |
-| `pip install zeep keyring`                          | RadioReference SOAP API access + credential storage.  |
-| `pip install tkintermapview`                        | Real tile-server map in the Coverage Map dialog.      |
-| `pip install qrcode`                                | QR codes in the Donate dialog.                        |
-| `pip install beartracker-885-scanner-manager[full]` | All of the above.                                     |
+Install feature groups as needed:
+
+| Install | Adds |
+| --- | --- |
+| `pip install -e .[radioreference]` | RadioReference SOAP API + credential storage |
+| `pip install -e .[streaming]` | LAN streaming server |
+| `pip install -e .[firmware]` | Firmware FTP client (included in full installs) |
+| `pip install -e .[map]` | Classic Tk tile map (`tkintermapview`). Qt coverage uses PySide6 + Leaflet instead |
+| `pip install -e .[donate-qr]` | QR codes in the Donate dialog (Classic Tk) |
+| `pip install -e .[full]` | All optional groups above |
 
 ## Uninstall / reset
 
-Prebuilt binaries are self-contained — just delete the EXE / .app /
-binary and the data it wrote next to itself (`app_settings.json`,
-`scanner_manager.meta.json`, `*.session.bak`, `zip_county_map.json`).
+Prebuilt binaries are self-contained — delete the EXE / `.app` /
+binary / AppImage. User data lives under:
+
+- Windows: `%APPDATA%\scanner-manager\` (config),
+  `%LOCALAPPDATA%\scanner-manager\` (cache/state)
+- macOS: `~/Library/Application Support/scanner-manager/`
+  (crash logs under `~/Library/Logs/scanner-manager/`)
+- Linux:
+  - Config: `~/.config/scanner-manager/` (or `$XDG_CONFIG_HOME/...`)
+  - Cache: `~/.cache/scanner-manager/`
+  - State/crash: `~/.local/state/scanner-manager/`
+  - Data (virtual cards, backups): `~/.local/share/scanner-manager/`
+
 Source installs: `pip uninstall beartracker-885-scanner-manager`.
 
-## Troubleshooting
+## If something goes wrong
 
-- **`ImportError: No module named _tkinter`** — install your distro's
-  Tk package (Linux) or reinstall Python with Tk support.
-- **macOS dialogs look cut off or fonts render oddly** — almost always
-  the system Python's Tk build. Switch to python.org Python.
-- **Blank window on Linux/X11 over SSH** — Scanner Manager needs a
-  real display or `xvfb-run`.
-- **EXE / .app doesn't start at all** — delete the companion files
-  it wrote next to itself and try again; a corrupt `app_settings.json`
-  can block startup.
+- **`ImportError: No module named _tkinter`** — only affects
+  `scanner-manager-tk`. Install your distro's Tk package, or use the Qt
+  default.
+- **macOS dialogs look cut off (Classic Tk only)** — switch to
+  python.org Python or use the Qt shell.
+- **Blank window on Linux** — needs a real display. On Wayland, try
+  `QT_QPA_PLATFORM=xcb`. Over SSH, use a local desktop or `xvfb-run`.
+- **Permission denied on `/dev/ttyACM*`** — add yourself to `dialout`
+  and install the udev rule (Linux section above).
+- **Streaming clients cannot connect** — the LAN server listens on port
+  `8765`. Allow it in your firewall (`ufw allow 8765/tcp` on Ubuntu) or
+  bind only on trusted networks.
+- **EXE / .app doesn't start** — delete corrupt files under the
+  user-data paths above and relaunch.
 - **Uniden Tools panel says "Windows only"** — expected on macOS /
-  Linux. Uniden doesn't publish Mac or Linux builds of Sentinel or
-  the BT885 Update Manager. Use a Windows host (or Wine / Crossover
-  at your own risk) to run those specific vendor tools.
+  Linux. Use a Windows PC for Sentinel / BT885 Update Manager.
+
+More recovery tips: [Troubleshooting](Troubleshooting).
+
+## Internals
+
+Operators verifying a full Ubuntu/Debian install (Live serial, SD,
+streaming, updater) can follow
+[`Metacache/Dev/LINUX_BARE_METAL_HANDOFF.md`](../Metacache/Dev/LINUX_BARE_METAL_HANDOFF.md).
+That checklist is not required for a normal desktop install.
+
+From-source installs that prefer an editable resolve without the lock
+file can use `python -m pip install -e ".[full,dev]"` instead of the
+`requirements.lock` + `--no-deps` path above.

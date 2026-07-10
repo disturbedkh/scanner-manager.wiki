@@ -1,70 +1,85 @@
 # Workspaces and Sync
 
-A **Workspace** (a.k.a. Virtual SD card) is a local folder that mirrors
-the layout of a real BearTracker 885 SD card. You can edit a workspace
-while the card is detached, then reconcile changes in either direction
-when the card comes back.
+> Status: shipped (v0.11.x)
 
-## Why
+Keep separate scanner setups without juggling files by hand. In Qt,
+**workspaces** are named device lists (Home vs Travel). In Classic Tk,
+**Virtual SD card** clones the card for offline edit and push/pull.
 
-- **Edit offline.** Car scanner stays in the car; you edit at your
-  desk.
-- **Safer experiments.** Trash a workspace, not a card.
-- **Update cycles.** Run Uniden's updater against the card, then pull
-  the new firmware tables into your workspace *without* losing the
-  edits you made while disconnected.
+## Prerequisites
 
-## Creating a workspace
+- Scanner Manager installed ([Install](Install))
+- At least one device registered ([Quickstart](Quickstart))
+
+## Qt workspaces (device-list bundles)
+
+**Tools → Workspaces…** manages named bundles of your device list — not
+offline SD card clones.
+
+A workspace points at a `devices.json` (label, model, SD path for each
+scanner). Switching workspaces jumps between setups without overwriting
+the default list:
+
+- Windows: `%APPDATA%\scanner-manager\devices.json`
+- macOS: `~/Library/Application Support/scanner-manager/devices.json`
+- Linux: `~/.config/scanner-manager/devices.json`
+
+When a workspace is active the header shows **Workspace:** *name*;
+otherwise **Device list: default**.
+
+### Typical Qt workflow
+
+1. **Tools → Workspaces… → New…** — name it and pick (or copy) a
+   `devices.json` path.
+2. **Load** — double-click the row to activate.
+3. Edit HPDB for the device selected in the header.
+4. Optional: **New from default devices.json** to snapshot the current
+   default list.
+
+**Tools → Profile snapshots…** captures a full `BCDx36HP/` folder for
+rollback — complementary to workspaces.
+
+<details>
+<summary>Classic Tk — Virtual SD card</summary>
+
+Clone the card, edit while detached, then reconcile both ways.
+
+### Why use it
+
+- Edit at your desk while the scanner stays in the car
+- Experiment safely (trash a folder, not a card)
+- Run Uniden's updater on the card, then pull new tables without losing
+  offline edits
+
+### Create
 
 1. Insert the card and **Load** it.
 2. **Workspaces → New workspace from card...**
-3. Pick a local folder. Scanner Manager copies the BCDx36HP tree and
-   writes a small manifest so it can later detect drift.
+3. Pick a local folder. Scanner Manager copies the `BCDx36HP` tree.
 
-You can then close the card, eject it, and keep working. The status bar
-shows you're editing a workspace, not a card.
+### Push / pull
 
-## Pushing changes to the card
+- **Push workspace → card...** — file-level diff, then apply
+- **Pull card → workspace...** — card-only / workspace-only / conflicts
+  with per-file resolution
 
-1. Insert the card and **Load** it.
-2. **Workspaces → Push workspace → card...**
-3. Review the file-level diff.
-4. Apply.
+</details>
 
-Each HPD file changed is backed by the standard MetaStore event log on
-the card, so individual edits remain revertable after a push.
+## Limitations
 
-## Pulling changes from the card
+- Qt workspaces switch device lists only; they do not replace Virtual
+  SD card clone/push/pull (Classic Tk)
+- Virtual SD diff UI is functional but plain on large trees
+- No cloud sync — local folders and JSON only
 
-Use this after Uniden's Sentinel/Update Manager has touched the card,
-or after a second machine has edited the card directly.
+## If something goes wrong
 
-1. **Workspaces → Pull card → workspace...**
-2. Scanner Manager identifies three buckets:
-   - **Card-only changes** (new systems/groups/entries the card has
-     that the workspace doesn't).
-   - **Workspace-only changes** (your offline edits).
-   - **Conflicts** (both sides edited the same entity).
-3. For each conflict, pick workspace, card, or merge.
-4. The workspace's event log is re-played on top of the pulled file so
-   your customizations (renames, service-type overrides, deletions)
-   stick.
+- Wrong scanners after a switch — confirm the header **Workspace:**
+  name and reopen **Tools → Workspaces…**
+- Need folder rollback — **Tools → Profile snapshots…** or restore from
+  a card backup ([Troubleshooting](Troubleshooting))
 
-## Conflict resolution
+## Internals
 
-Conflict rules follow the same logic as the reconciliation replay used
-by the RadioReference update pipeline:
-
-- **Deleted entries** from the workspace stay deleted unless you ask
-  otherwise.
-- **Service-type overrides** from the workspace win.
-- **Renames** follow frequency/TGID identity; if the identity still
-  matches, your name is kept.
-
-See [Architecture](Architecture) for the full replay order.
-
-## Limitations (alpha)
-
-- The diff UI is functional but spartan - large diffs require
-  scrolling. A tree-style diff view is on the 0.9.x roadmap.
-- Workspaces are single-machine; there's no sync service.
+Conflict / replay rules for Virtual SD align with the RadioReference
+update pipeline — see [Architecture](Architecture).

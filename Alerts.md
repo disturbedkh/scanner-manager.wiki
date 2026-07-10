@@ -1,26 +1,40 @@
 # Alerts
 
-The BearTracker 885 writes metadata (and often an audio clip) into
-`alert/` on the SD card whenever a user-defined alert trigger fires
-(for example, a priority channel hit). Scanner Manager ships a light
-viewer for that folder so you don't have to open it in Explorer.
+> Status: shipped (v0.11.x) — Classic Tk viewer only
 
-## Alerts viewer
+Browse alert files the BearTracker 885 writes to the SD card when a
+user-defined alert fires (for example a priority channel hit) — without
+digging through Explorer by hand.
 
-**Alerts...** on the toolbar opens the viewer. It:
+## Prerequisites
 
-1. Walks the card's `alert/` folder recursively.
-2. Lists every non-hidden file with size + modification timestamp.
-3. Lets you **Open** a file in the OS default handler or **Reveal in
-   Explorer**.
+- BearTracker 885 SD card with an `alert/` folder
+- Classic Tk shell (`scanner-manager-tk`) — Qt does not port this dialog
+  yet
 
-Audio files open in your default audio player; CSV/TXT files in your
-default text editor.
+## Steps (Classic Tk)
 
-## What the viewer doesn't do (yet)
+1. Load the card in `scanner-manager-tk`.
+2. Click **Alerts...** on the toolbar.
+3. Browse the list (size + modification time for each non-hidden file).
+4. **Open** in the OS default app, or **Reveal in Explorer**.
 
-- No in-app audio playback.
-- No cross-session aggregation or statistics.
+Audio opens in your default player; text/CSV in your default editor.
 
-Those are on the roadmap; track and file requests on the
+In Qt, use the same SD path in Classic Tk, or browse `alert/` in your
+file manager.
+
+## What the viewer does not do yet
+
+- No in-app audio playback
+- No cross-session stats
+- No Qt port
+
+Feature requests:
 [issues page](https://github.com/disturbedkh/scanner-manager/issues).
+
+## If something goes wrong
+
+- Empty list — confirm `alert/` exists on the card and the correct SD
+  path is loaded
+- File won't open — check the OS file association for that extension
